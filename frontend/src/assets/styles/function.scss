@@ -1,0 +1,11 @@
+// 大屏等比适配：以 1920×950 为设计基准，页面内使用 _width(180) / _height(60) 换算
+$base-width: 1920;
+$base-height: 950;
+
+@function _width($w) {
+  @return calc($w / $base-width) * 100vw;
+}
+
+@function _height($h) {
+  @return calc($h / $base-height) * 100vh;
+}

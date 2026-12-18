@@ -1,0 +1,82 @@
+[
+  {
+    "code": "XSMG",
+    "name": "星门港",
+    "designCapacity": 1200,
+    "channelCount": 12,
+    "city": "531202",
+    "realCity": "德宏·瑞丽",
+    "lon": 97.8510,
+    "lat": 24.0110
+  },
+  {
+    "code": "XSXY",
+    "name": "临渊港",
+    "designCapacity": 900,
+    "channelCount": 8,
+    "city": "530581",
+    "realCity": "保山·猴桥",
+    "lon": 98.2800,
+    "lat": 25.0200
+  },
+  {
+    "code": "XSWC",
+    "name": "望川港",
+    "designCapacity": 1200,
+    "channelCount": 10,
+    "city": "530926",
+    "realCity": "临沧·孟定",
+    "lon": 99.4030,
+    "lat": 23.5330
+  },
+  {
+    "code": "XSTQ",
+    "name": "铁泉港",
+    "designCapacity": 60,
+    "channelCount": 2,
+    "city": "530827",
+    "realCity": "普洱·孟连",
+    "lon": 99.5800,
+    "lat": 22.1200
+  },
+  {
+    "code": "XSQY",
+    "name": "青崖港",
+    "designCapacity": 2500,
+    "channelCount": 14,
+    "city": "530113",
+    "realCity": "西双版纳·磨憨",
+    "lon": 101.1400,
+    "lat": 21.1900
+  },
+  {
+    "code": "XSBL",
+    "name": "白鹿港",
+    "designCapacity": 200,
+    "channelCount": 4,
+    "city": "532501",
+    "realCity": "红河·河口",
+    "lon": 103.9400,
+    "lat": 22.5000
+  },
+  {
+    "code": "XSSZ",
+    "name": "沙洲港",
+    "designCapacity": 80,
+    "channelCount": 3,
+    "city": "532530",
+    "realCity": "红河·金水河",
+    "lon": 103.0800,
+    "lat": 22.8500
+  },
+  {
+    "code": "XSYG",
+    "name": "雁归港",
+    "designCapacity": 300,
+    "channelCount": 6,
+    "city": "532602",
+    "realCity": "文山·天保",
+    "lon": 104.8700,
+    "lat": 22.9500
+  }
+]

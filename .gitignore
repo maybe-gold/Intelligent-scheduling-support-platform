@@ -1,0 +1,29 @@
+# 依赖
+node_modules/
+
+# 构建产物
+dist/
+
+# 日志
+*.log
+
+# 环境配置（含地图密钥/数据库密码，用 env.example 作模板）
+.env
+.env.local
+.env.*.local
+
+# 加密密钥（SM2 首次启动自动生成）
+.sm2keys.json
+
+# 自带免安装 MySQL：运行数据 / 服务端二进制 / 安装包
+# （恢复方法见 README「迁移到新电脑」与 tools/mysql/start-mysql.bat）
+tools/mysql/data/
+tools/mysql/mysql-8.0.28-winx64/
+tools/downloads/
+
+# 运行时上传目录
+backend/uploads/
+
+# 系统杂项
+.DS_Store
+Thumbs.db
