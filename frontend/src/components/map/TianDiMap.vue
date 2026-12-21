@@ -11,19 +11,17 @@
       {{ fsMode ? "⤡ 退出全屏" : "⛶ 全屏" }}
     </button>
 
-    <!-- 未配置密钥时的引导卡 -->
+    <!-- 连接引导卡：连接中（自动重试）/ 失败（可手动重试）/ 未配置密钥 -->
     <div v-if="!ready" class="tm-guide">
       <div class="tg-icon"><global-outlined /></div>
-      <div class="tg-title">{{ loadError || "接入天地图卫星影像" }}</div>
-      <div class="tg-desc">
-        <template v-if="loadError">
-          当前网络无法访问天地图服务资源，请检查网络连接后重试；地图模块暂不可用，其余功能不受影响
-        </template>
-        <template v-else>
-          请在 frontend/.env 配置 VITE_TIANDITU_KEY 后重启 dev
-        </template>
-      </div>
-      <button v-if="loadError" class="tg-retry" :disabled="retrying" @click="retryLoad">
+      <div class="tg-title">{{ guideTitle }}</div>
+      <div class="tg-desc">{{ guideDesc }}</div>
+      <button
+        v-if="loadState === 'error'"
+        class="tg-retry"
+        :disabled="retrying"
+        @click="retryLoad"
+      >
         {{ retrying ? "重试中…" : "重试连接" }}
       </button>
     </div>
@@ -75,7 +73,7 @@
 // - 8 口岸 SMIL 脉冲标注 + 主口岸连线，点击进入国门大屏
 // - 密钥只从配置读取：frontend/.env 的 VITE_TIANDITU_KEY
 import { GlobalOutlined } from "@ant-design/icons-vue";
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { TIANDITU_KEY, MAP_CENTER, MAP_ZOOM } from "@/config/map";
 import { loadTdtScript } from "@/utils/mapLoader";
@@ -102,20 +100,36 @@ const demoVehicles: { id: string; name: string; dx: number; dy: number; state: "
 
 const mapRef = ref<HTMLDivElement>();
 const ready = ref(false);
-const loadError = ref("");
+// 连接状态：loading（自动重试中）/ ready / error（可手动重试）/ nokey（未配密钥）
+const loadState = ref<"loading" | "ready" | "error" | "nokey">("loading");
 const retrying = ref(false);
+
+const guideTitle = computed(() => {
+  if (loadState.value === "error") return "天地图服务暂时无法访问";
+  if (loadState.value === "nokey") return "接入天地图卫星影像";
+  return "正在连接天地图服务…";
+});
+const guideDesc = computed(() => {
+  if (loadState.value === "error")
+    return "当前网络无法访问天地图服务资源，请检查网络连接后重试；地图模块暂不可用，其余功能不受影响";
+  if (loadState.value === "nokey")
+    return "请在 frontend/.env 配置 VITE_TIANDITU_KEY 后重启 dev";
+  return "首次连接可能需要数秒，正在自动重试，请稍候";
+});
 
 /** 加载天地图脚本并初始化；失败给出可读提示（含重试入口） */
 function loadMapScript() {
-  loadError.value = "";
+  loadState.value = "loading";
   loadTdtScript(TIANDITU_KEY)
     .then(() => {
       initMap();
       retrying.value = false;
     })
-    .catch(() => {
+    .catch((e) => {
+      // 真实原因进 console（脚本下载失败 / 初始化异常），友好话术进引导卡
+      console.warn("[tdt] 地图初始化失败:", e);
       retrying.value = false;
-      loadError.value = "天地图服务暂时无法访问";
+      loadState.value = "error";
     });
 }
 
@@ -536,7 +550,10 @@ function destroyMap() {
 
 onMounted(() => {
   window.addEventListener("keydown", onFsKeydown);
-  if (!TIANDITU_KEY) return; // 引导卡提示配置 .env
+  if (!TIANDITU_KEY) {
+    loadState.value = "nokey"; // 引导卡提示配置 .env
+    return;
+  }
   loadMapScript();
 });
 

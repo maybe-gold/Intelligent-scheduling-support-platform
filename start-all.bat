@@ -20,10 +20,11 @@ if not exist "backend\node_modules" (
   exit /b 1
 )
 rem 8788 被旧进程占用时先结束它（否则新实例绑定失败一闪而过，表现成"重启没反应"）
-netstat -ano | findstr ":8788" | findstr "LISTENING" >nul 2>&1
+rem findstr /r 锚定 ":8788 "（含尾空格），避免误匹配 87880/18788 等端口
+netstat -ano | findstr /r /c:":8788 .*LISTENING" >nul 2>&1
 if not errorlevel 1 (
   echo [backend] 8788 被旧进程占用，结束旧进程...
-  for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8788" ^| findstr "LISTENING"') do taskkill /PID %%p /F >nul 2>&1
+  for /f "tokens=5" %%p in ('netstat -ano ^| findstr /r /c:":8788 .*LISTENING"') do taskkill /PID %%p /F >nul 2>&1
   timeout /t 2 /nobreak >nul
 )
 start "smart-port-backend" cmd /c "cd /d %~dp0backend && node src\server.js"

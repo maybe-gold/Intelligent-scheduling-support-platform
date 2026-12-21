@@ -124,6 +124,7 @@ function clampX(x: number): number {
 }
 
 function onDown(e: PointerEvent) {
+  if (e.button !== 0) return; // 仅左键拖拽/点击，右键留给浏览器菜单
   dragging.value = true;
   dragState.moved = false;
   dragState.startX = e.clientX;

@@ -29,8 +29,13 @@ const tableHeight = ref(400);
 function measure() {
   const root = rootEl.value;
   if (!root) return;
+  // clientHeight 含容器上下 padding（14px×2），须剔除，否则 scroll.y 偏大、
+  // 分页器底边被 overflow:hidden 裁掉
+  const cs = getComputedStyle(root);
+  const padV = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const tableArea =
     root.clientHeight -
+    padV -
     (formEl.value?.offsetHeight || 0) -
     (toolsEl.value?.offsetHeight || 0);
   // 表内固定开销：表头 + 分页（antd 分页 margin 16px 0 → offsetHeight + 32）

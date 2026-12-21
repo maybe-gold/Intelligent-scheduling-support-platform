@@ -2,8 +2,14 @@
 -- 与 02_base.sql 保持同步维护；幂等（重复执行安全）。
 -- 执行方式：node scripts/apply-sql.mjs sql/05_system_menus.sql
 
--- 清掉旧的同 id 菜单与按钮权限点（幂等前提）
+-- 清掉旧的同 id 菜单与按钮权限点（幂等前提；先清授权行再删菜单，防孤儿）
 DELETE FROM sys_role_menu WHERE menu_id IN (72, 73, 74);
+DELETE FROM sys_role_menu WHERE menu_id IN (
+  SELECT id FROM sys_menu WHERE perms_code IN (
+    'ROLELIST_ADD', 'ROLELIST_EDIT', 'ROLELIST_DELETE',
+    'DICTLIST_ADD', 'DICTLIST_EDIT', 'DICTLIST_DELETE'
+  )
+);
 DELETE FROM sys_menu WHERE id IN (72, 73, 74);
 DELETE FROM sys_menu WHERE perms_code IN (
   'ROLELIST_ADD', 'ROLELIST_EDIT', 'ROLELIST_DELETE',

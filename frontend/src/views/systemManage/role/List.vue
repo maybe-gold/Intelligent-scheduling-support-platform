@@ -5,12 +5,13 @@
         <template #icon><plus-outlined /></template>新增角色
       </a-button>
     </template>
-    <template #table>
+    <template #table="{ height }">
       <DataTable
         :columns="columns"
         :data="data"
         :loading="loading"
         :pagination="false"
+        :scroll="{ y: height }"
       >
         <template #bodyCell="{ column, record }">
           <template v-if="column.key === 'action'">

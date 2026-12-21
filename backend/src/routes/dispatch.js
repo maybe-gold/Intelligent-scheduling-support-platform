@@ -35,10 +35,12 @@ router.post("/task", async (req, res, next) => {
        req.user?.username || "admin", t.expect_time || null, t.dept || null, t.receivers || null, t.status || "published"]
     );
     // 站内消息：任务下发进当前登录用户的消息中心（暂不区分权限角色）
+    // title/content 按列宽截断，避免超长输入令主表已写、消息表插入 500
+    const msgTitle = `任务下发：${t.title || "调度任务"}`.slice(0, 120);
+    const msgContent = `责任部门：${t.dept || "—"}${t.content ? `｜${t.content}` : ""}`.slice(0, 480);
     await execute(
       `INSERT INTO sys_message (user_id, title, content, msg_type) VALUES (?, ?, ?, 'TASK')`,
-      [req.user.userId, `任务下发：${t.title || "调度任务"}`,
-       `责任部门：${t.dept || "—"}${t.content ? `｜${t.content}` : ""}`]);
+      [req.user.userId, msgTitle, msgContent]);
     res.ok({ id: r.insertId });
   } catch (e) { next(e); }
 });

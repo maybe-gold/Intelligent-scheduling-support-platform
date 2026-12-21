@@ -135,10 +135,11 @@ router.post("/dispatchRecord", async (req, res, next) => {
       `INSERT INTO disp_message (dispatch_type, dispatch_content, sender_type, dispatch_time)
        VALUES (?, ?, 'USER', NOW())`, [type || "NOTICE", content || ""]);
     // 站内消息：一键通知进当前登录用户的消息中心（暂不区分权限角色）
+    // content 按列宽截断，避免超长输入令主表已写、消息表插入 500
     if ((type || "NOTICE") === "NOTICE") {
       await execute(
         `INSERT INTO sys_message (user_id, title, content, msg_type) VALUES (?, ?, ?, 'NOTICE')`,
-        [req.user.userId, "一键通知 / 通关优化建议", content || ""]);
+        [req.user.userId, "一键通知 / 通关优化建议", (content || "").slice(0, 480)]);
     }
     res.ok(true);
   } catch (e) { next(e); }
@@ -191,12 +192,13 @@ router.post("/report/send", async (req, res, next) => {
        VALUES ('NOTICE', ?, 'USER', NOW())`,
       [`【报送】${title}：${(content || "").replace(/<[^>]+>/g, "").slice(0, 200)} → 接收：${targets.join("、") || "相关单位"}`]);
     // 站内消息：报送回执进当前登录用户的消息中心（未读）
+    // title/content 按列宽截断，避免超长输入令主表已写、消息表插入 500
     await execute(
       `INSERT INTO sys_message (user_id, title, content, msg_type)
        VALUES (?, ?, ?, 'REPORT')`,
       [req.user.userId,
-       `报送成功：${title}`,
-       `报告已报送至 ${targets.join("、") || "相关单位"}：${(content || "").replace(/<[^>]+>/g, "").slice(0, 150)}`]);
+       `报送成功：${title}`.slice(0, 120),
+       `报告已报送至 ${targets.join("、") || "相关单位"}：${(content || "").replace(/<[^>]+>/g, "").slice(0, 150)}`.slice(0, 480)]);
     res.ok(true);
   } catch (e) { next(e); }
 });

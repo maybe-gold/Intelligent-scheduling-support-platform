@@ -1,0 +1,434 @@
+<title>星枢口岸调度平台系统架构图</title>
+<meta name="claude:search" content="星枢口岸智能调度支撑平台（smart-port-dispatch）的系统架构图：浏览器客户端、Vue3 前端应用、Nginx/Vite 接入层、Express 后端、MySQL 数据层的分层结构，横切能力（Jenkins 自动部署、消息中心、AI 助手、SM2/JWT/RBAC 安全）与登录、部署、镜像、活性数据、消息五条关键链路。深色科技风，配套 README 与 TECH_STACK.md。">
+<style>
+  /* 设计基调：沿用系统大屏自己的深蓝科技视觉——#04101f 底、#35c6ff 光蓝、#ffd04b 点金 */
+  :root {
+    --bg: #04101f;
+    --panel: rgba(10, 36, 64, 0.72);
+    --panel-2: rgba(6, 32, 56, 0.55);
+    --line: rgba(53, 198, 255, 0.32);
+    --line-strong: rgba(53, 198, 255, 0.6);
+    --ink: #cfe9ff;
+    --ink-strong: #eaf6ff;
+    --dim: rgba(159, 212, 255, 0.62);
+    --accent: #35c6ff;
+    --gold: #ffd04b;
+    --ok: #52c41a;
+    --red: #e5484d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px));
+    background:
+      radial-gradient(900px 420px at 70% -6%, rgba(0, 90, 160, 0.32), transparent 65%),
+      linear-gradient(168deg, #062038 0%, #041a2e 55%, #03121f 100%);
+    background-attachment: fixed;
+    color: var(--ink);
+    font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  header.hero { margin: 0 0 26px; }
+  .eyebrow {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--ink-strong);
+    text-wrap: balance;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .hero-sub { max-width: 720px; color: var(--dim); font-size: 13px; }
+  .stack-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .stack-badges span {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    color: #d5f2ff;
+    background: rgba(53, 198, 255, 0.1);
+    border: 1px solid var(--line);
+  }
+
+  /* ============ 分层架构 ============ */
+  .layers { display: flex; flex-direction: column; }
+  .layer {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .layer + .layer-link {
+    text-align: center;
+    color: var(--line-strong);
+    font-size: 13px;
+    line-height: 1;
+    padding: 5px 0;
+    user-select: none;
+  }
+  .layer-tag {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 8px;
+    background: rgba(53, 198, 255, 0.07);
+    border: 1px solid var(--line);
+    padding: 10px 6px;
+  }
+  .layer-tag b { font-size: 13px; color: var(--accent); letter-spacing: 2px; }
+  .layer-tag span { font-family: Consolas, monospace; font-size: 9.5px; color: var(--dim); letter-spacing: 1px; }
+  .layer-body {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .layer-body.tech {
+    background: linear-gradient(160deg, rgba(10, 47, 79, 0.75), rgba(4, 26, 46, 0.6));
+    border-color: var(--line-strong);
+  }
+  .lb-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .lb-head b { font-size: 13.5px; color: var(--ink-strong); letter-spacing: 1px; }
+  .lb-head span { font-family: Consolas, monospace; font-size: 10.5px; color: var(--dim); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 5px;
+    color: var(--ink);
+    background: rgba(6, 32, 56, 0.8);
+    border: 1px solid var(--line);
+    min-width: 0;
+  }
+  .chip b { color: #d5f2ff; font-weight: 600; }
+  .chip.hot { border-color: rgba(255, 208, 75, 0.55); background: rgba(255, 208, 75, 0.07); }
+  .chip.hot b { color: var(--gold); }
+  .chip.note { color: var(--dim); font-size: 11px; border-style: dashed; }
+
+  .fe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .fe-cell {
+    border: 1px solid rgba(53, 198, 255, 0.22);
+    border-radius: 8px;
+    padding: 9px 11px;
+    background: rgba(6, 32, 56, 0.5);
+    min-width: 0;
+  }
+  .fe-cell b {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: #7fd6ff;
+    margin-bottom: 6px;
+    font-family: Consolas, monospace;
+  }
+  .fe-cell .chips { gap: 4px; }
+  .fe-cell .chip { font-size: 11px; padding: 3px 8px; }
+  @media (max-width: 760px) { .fe-grid { grid-template-columns: 1fr; } }
+
+  .be-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  @media (max-width: 760px) { .be-grid { grid-template-columns: 1fr; } }
+  .be-cell { border-left: 2px solid var(--line-strong); padding: 2px 0 2px 12px; min-width: 0; }
+  .be-cell b { display: block; font-size: 11px; color: #7fd6ff; font-family: Consolas, monospace; margin-bottom: 4px; letter-spacing: 1px; }
+  .be-cell p { margin: 0; font-size: 12px; color: var(--ink); }
+  .be-cell p .sep { color: rgba(53, 198, 255, 0.5); margin: 0 4px; }
+
+  /* ============ 横切能力 ============ */
+  .cross { margin-top: 26px; }
+  .sec-title {
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    font-family: Consolas, monospace;
+    margin: 0 0 10px;
+  }
+  .cross-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 760px) { .cross-grid { grid-template-columns: 1fr; } }
+  .cross-card {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel-2);
+    padding: 12px 14px;
+    min-width: 0;
+  }
+  .cross-card b { display: block; font-size: 13px; color: var(--ink-strong); margin-bottom: 5px; }
+  .cross-card b i { font-style: normal; color: var(--gold); font-size: 11px; margin-left: 6px; font-family: Consolas, monospace; }
+  .cross-card p { margin: 0; font-size: 12px; color: var(--dim); }
+  .cross-card p b { display: inline; color: var(--ink); font-size: 12px; margin: 0; }
+
+  /* ============ 关键链路 ============ */
+  .flows { margin-top: 26px; display: flex; flex-direction: column; gap: 8px; }
+  .flow {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 12px;
+    align-items: center;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 8px 12px;
+    background: rgba(6, 32, 56, 0.35);
+    min-width: 0;
+  }
+  .flow-label {
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+  .flow-steps {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    font-size: 12px;
+    color: var(--ink);
+    min-width: 0;
+  }
+  .flow-steps i { font-style: normal; color: rgba(53, 198, 255, 0.65); margin: 0 7px; font-family: Consolas, monospace; }
+  .flow-steps b { color: #eaf6ff; font-weight: 600; }
+
+  footer {
+    margin-top: 30px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(53, 198, 255, 0.15);
+    font-size: 11.5px;
+    color: var(--dim);
+  }
+  footer .mono { font-family: Consolas, monospace; }
+
+  @media (max-width: 640px) {
+    .layer { grid-template-columns: 1fr; }
+    .layer-tag { flex-direction: row; padding: 7px 10px; }
+    .layer-tag b { letter-spacing: 1px; }
+    .layer-tag span { display: none; }
+    .flow { grid-template-columns: 1fr; gap: 4px; }
+    h1 { font-size: 21px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .layer-tag b { text-shadow: 0 0 8px rgba(53, 198, 255, 0.35); }
+  }
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">SMART PORT DISPATCH · SYSTEM ARCHITECTURE</div>
+    <h1>星枢口岸调度平台 · <em>系统架构</em></h1>
+    <p class="hero-sub">
+      前后端分离的全栈演示系统：Vue 3 管理端与数据大屏 + Express API + MySQL 种子数据，
+      叠加 Cesium 数字孪生、OpenLayers 智慧地图与 Jenkins 自动部署。全部业务数据程序化虚构。
+    </p>
+    <div class="stack-badges">
+      <span>Vue 3.3</span><span>TypeScript 5.4</span><span>Vite 4</span><span>Pinia</span>
+      <span>ant-design-vue 3.2</span><span>ECharts 5</span><span>Cesium · OpenLayers · Three.js</span>
+      <span>Express 4</span><span>MySQL 8</span><span>Jenkins CI/CD</span>
+    </div>
+  </header>
+
+  <!-- ============ 分层架构 ============ -->
+  <div class="layers">
+    <div class="layer">
+      <div class="layer-tag"><b>客户端层</b><span>CLIENT</span></div>
+      <div class="layer-body">
+        <div class="chips">
+          <span class="chip"><b>浏览器</b> 管理端 SPA（侧栏 + 多标签页）</span>
+          <span class="chip">数据大屏 ×3（首页 / 国门 / 通关分析）</span>
+          <span class="chip note">中英双语 · 演示水印 · 键盘级权限</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-link">▼ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼</div>
+
+    <div class="layer">
+      <div class="layer-tag"><b>前端应用</b><span>FRONTEND</span></div>
+      <div class="layer-body tech">
+        <div class="lb-head"><b>Vue 3.3 SPA（Composition API + script setup）</b><span>:3008 · dev</span></div>
+        <div class="fe-grid">
+          <div class="fe-cell">
+            <b>APP 外壳</b>
+            <div class="chips">
+              <span class="chip">AppMain（侧栏·多标签）</span>
+              <span class="chip">消息中心</span>
+              <span class="chip">AI 助手悬浮球</span>
+              <span class="chip">菜单驱动动态路由</span>
+              <span class="chip">RBAC 守卫</span>
+            </div>
+          </div>
+          <div class="fe-cell">
+            <b>业务模块</b>
+            <div class="chips">
+              <span class="chip">首页大屏</span>
+              <span class="chip">国门大屏 GLB</span>
+              <span class="chip">Cesium 孪生编辑器</span>
+              <span class="chip">通关分析 ×4</span>
+              <span class="chip">数据趋势</span>
+              <span class="chip">视频监控墙</span>
+              <span class="chip">排班闭环</span>
+              <span class="chip">智慧地图</span>
+              <span class="chip">低代码平台</span>
+              <span class="chip">系统管理 ×4</span>
+            </div>
+          </div>
+          <div class="fe-cell">
+            <b>公共设施</b>
+            <div class="chips">
+              <span class="chip">DataTable / ListLayout</span>
+              <span class="chip">Chart 封装</span>
+              <span class="chip">mapLoader（预热·重试）</span>
+              <span class="chip">useRequestList / usePolling</span>
+              <span class="chip">SM2 加密 · i18n · 水印</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-link">▼ &nbsp;/api&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼</div>
+
+    <div class="layer">
+      <div class="layer-tag"><b>接入层</b><span>GATEWAY</span></div>
+      <div class="layer-body">
+        <div class="chips">
+          <span class="chip"><b>Nginx :80</b>（生产：静态托管 + /api 反向代理）</span>
+          <span class="chip"><b>Vite dev :3008</b>（开发：/api 代理 → :8788）</span>
+          <span class="chip note">天地图 / Google 底图直连（密钥经 env 注入）</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-link">▼ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼</div>
+
+    <div class="layer">
+      <div class="layer-tag"><b>后端服务</b><span>BACKEND</span></div>
+      <div class="layer-body tech">
+        <div class="lb-head"><b>Node.js 18+ · Express 4（ESM 分层）</b><span>:8788 · pm2</span></div>
+        <div class="be-grid">
+          <div class="be-cell">
+            <b>中间件链</b>
+            <p>JWT 鉴权<span class="sep">→</span>统一响应包装<span class="sep">→</span>操作日志<span class="sep">→</span>错误兜底</p>
+          </div>
+          <div class="be-cell">
+            <b>领域路由 ×16</b>
+            <p>auth / menu / dict / system / org / business / arrange / equipment / warning / stat / trend / screen / dispatch / lowcode / pano / geo / twinScene</p>
+          </div>
+          <div class="be-cell">
+            <b>LIBS</b>
+            <p>sm2 国密<span class="sep">·</span>svg-captcha<span class="sep">·</span>exceljs<span class="sep">·</span>liveSimulator 活性引擎<span class="sep">·</span>freightSeed</p>
+          </div>
+          <div class="be-cell">
+            <b>DAO</b>
+            <p>mysql2 连接池<span class="sep">·</span>参数化查询<span class="sep">·</span>dateStrings</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="layer-link">▼ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▼</div>
+
+    <div class="layer">
+      <div class="layer-tag"><b>数据层</b><span>DATA</span></div>
+      <div class="layer-body">
+        <div class="chips">
+          <span class="chip"><b>MySQL 8</b>（44 表）</span>
+          <span class="chip">sys_* RBAC·字典·日志·消息</span>
+          <span class="chip">biz_* 通关业务</span>
+          <span class="chip">sch_* 排班</span>
+          <span class="chip">eq_* 设备</span>
+          <span class="chip">disp_* 调度</span>
+          <span class="chip">warn_* 预警</span>
+          <span class="chip note">静态资产：GeoJSON · GLB · 全景图</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 横切能力 ============ -->
+  <section class="cross">
+    <div class="sec-title">CROSS-CUTTING · 横切能力</div>
+    <div class="cross-grid">
+      <div class="cross-card">
+        <b>Jenkins 自动部署<i>SERVER</i></b>
+        <p>3 分钟轮询私有库 → <b>deploy.sh</b>：增量 SQL 补丁 → 前端构建 → pm2 reload → 健康检查。构建失败静默卡住的教训已写入事故记忆。</p>
+      </div>
+      <div class="cross-card">
+        <b>公开镜像仓库<i>GITHUB ACTIONS</i></b>
+        <p>push 触发净化快照同步：git archive 只带追踪文件，泄漏体检（服务器 IP / 运维文档 / 有值密钥）命中即终止，不携带私有历史。</p>
+      </div>
+      <div class="cross-card">
+        <b>消息中心<i>SYN-MESSAGE</i></b>
+        <p>任务下发 / 一键通知 / 报送回执 → <b>sys_message</b>（未读）→ 顶栏角标与消息中心弹窗，点击已读、支持全部已读。</p>
+      </div>
+      <div class="cross-card">
+        <b>AI 助手<i>待对接</i></b>
+        <p>全局可拖拽悬浮机器人（20% 区域边缘吸附、趴门姿态），分析入口与对话框交互已就绪——<b>规划对接本地知识库训练的私有化大模型</b>。</p>
+      </div>
+      <div class="cross-card">
+        <b>安全设计<i>SECURITY</i></b>
+        <p>SM2 国密登录链 · JWT 鉴权 · RBAC（菜单/按钮/接口三层）· SQL 全参数化 · 操作日志审计 · 演示水印溯源。</p>
+      </div>
+      <div class="cross-card">
+        <b>外部依赖<i>EXTERNAL</i></b>
+        <p>天地图 / Google 卫星底图（密钥走 env）· GitHub（源码 + Actions）· 免安装 MySQL（tools/mysql，可选零安装）。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 关键链路 ============ -->
+  <section class="flows">
+    <div class="sec-title">KEY CHAINS · 关键链路</div>
+    <div class="flow">
+      <div class="flow-label">登录链</div>
+      <div class="flow-steps">
+        图形验证码 <i>▸</i> SM2 公钥下发 <i>▸</i> 前端密文 <i>▸</i> 后端解密 <i>▸</i> <b>JWT 签发</b> <i>▸</i> 路由守卫
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-label">部署链</div>
+      <div class="flow-steps">
+        push 私有库 <i>▸</i> Jenkins 轮询 <i>▸</i> <b>增量 SQL 补丁</b> <i>▸</i> 前端构建 <i>▸</i> pm2 reload <i>▸</i> 健康检查
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-label">镜像链</div>
+      <div class="flow-steps">
+        push 私有库 <i>▸</i> GitHub Actions <i>▸</i> <b>泄漏体检</b> <i>▸</i> 净化快照 <i>▸</i> 公开仓库
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-label">活性链</div>
+      <div class="flow-steps">
+        liveSimulator 30s 注入 <i>▸</i> 大屏 30s 轮询 <i>▸</i> <b>数字实时变化</b>
+      </div>
+    </div>
+    <div class="flow">
+      <div class="flow-label">消息链</div>
+      <div class="flow-steps">
+        任务下发 / 一键通知 / 报送回执 <i>▸</i> sys_message（未读） <i>▸</i> <b>铃铛角标 +1</b> <i>▸</i> 点击已读
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    演示项目 · 全部业务数据由确定性种子算法生成，地名 / 编码 / 企业均为程序化虚构 ·
+    详细选型见 <span class="mono">TECH_STACK.md</span> · 分层架构 Mermaid 版见 <span class="mono">docs/ARCHITECTURE.md</span>
+  </footer>
+</div>

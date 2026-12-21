@@ -7,7 +7,7 @@
           v-model:value="lane"
           size="small"
           button-style="solid"
-          @change="router.replace({ query: {} })"
+          @change="router.replace({ query: { ...route.query, lane: undefined } })"
         >
           <a-radio-button value="main">{{ portName }}主通道</a-radio-button>
           <a-radio-button value="second"
