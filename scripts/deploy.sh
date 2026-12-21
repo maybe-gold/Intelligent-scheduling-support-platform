@@ -46,11 +46,13 @@ echo "updated: $OLD_HEAD -> $NEW_HEAD"
 CHANGED=$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD")
 
 # 数据库增量补丁：幂等（重复执行安全）。backend/ 或 sql/ 有变动时、在 pm2 reload
-# 之前应用——保证新代码依赖的表（如 sys_message）/菜单已就绪，否则新接口全 500
+# 之前应用——保证新代码依赖的表（sys_message / twin_scene / 菜单 72-74）已就绪，
+# 否则新接口全 500。新增增量补丁时在此清单按序追加。
 if grep -qE '^(backend|sql)/' <<<"$CHANGED"; then
   echo "db patches: applying incremental sql"
-  (cd backend && node scripts/apply-sql.mjs sql/05_system_menus.sql)
-  (cd backend && node scripts/apply-sql.mjs sql/06_messages.sql)
+  for PATCH in sql/04_twin_scene.sql sql/05_system_menus.sql sql/06_messages.sql; do
+    (cd backend && node scripts/apply-sql.mjs "$PATCH")
+  done
 fi
 
 # 后端：backend/ 有改动才装依赖 + 重启（reload 平滑重启，进程收尾完再切新代码）

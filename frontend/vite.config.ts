@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
   return {
-    base: env.VITE_APP_BASE_URL || "",
+    // 默认 "/"：产物资源用绝对路径（/assets/...），history 模式深链接刷新
+    // 不会把资源解析到子路径导致白屏；子目录部署时用 env 覆盖
+    base: env.VITE_APP_BASE_URL || "/",
     define: {
       // Cesium 引擎静态资源（Workers/Assets）所在路径：public/cesium/
       CESIUM_BASE_URL: JSON.stringify("/cesium/")
