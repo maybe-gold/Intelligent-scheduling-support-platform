@@ -7,16 +7,18 @@
           v-model:value="lane"
           size="small"
           button-style="solid"
-          @change="router.replace({ query: { ...route.query, lane: undefined } })"
+          @change="
+            router.replace({ query: { ...route.query, lane: undefined } })
+          "
         >
           <a-radio-button value="main">{{ portName }}主通道</a-radio-button>
           <a-radio-button value="second"
             >{{ portName }}副通道（浦寨示意）</a-radio-button
           >
         </a-radio-group>
-        <a-button size="small" class="gw-ai-btn" @click="openAI">
+        <!-- <a-button size="small" class="gw-ai-btn" @click="openAI">
           <robot-outlined /> AI 趋势分析
-        </a-button>
+        </a-button> -->
       </div>
 
       <div class="gw-main">
@@ -235,7 +237,7 @@ import { MODEL_OPTIONS, DEFAULT_MODEL_VALUE } from "@/config/models";
 const MARKER_MODEL_VALUE = DEFAULT_MODEL_VALUE; // 业务点位标注按新奥尔良模型调校
 const glbSrc = ref(DEFAULT_MODEL_VALUE);
 const glbLabel = computed(
-  () => MODEL_OPTIONS.find((o) => o.value === glbSrc.value)?.label ?? ""
+  () => MODEL_OPTIONS.find((o) => o.value === glbSrc.value)?.label ?? "",
 );
 const MODEL_MARKERS = [
   { key: "oneGate", name: "一道卡 · 入场核放", fx: 0.12, fy: 0.45, fz: 0.15 },
@@ -930,7 +932,8 @@ const appointCount = computed(
     left: 50%;
     transform: translateX(-50%);
     color: #cfe9ff;
-    letter-spacing: 3px;    font-size: 15px;
+    letter-spacing: 3px;
+    font-size: 15px;
   }
   .pano-ground {
     position: absolute;
