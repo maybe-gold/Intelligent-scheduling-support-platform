@@ -1,9 +1,13 @@
 # 星枢口岸智能调度支撑平台（个人演示项目）
 
+[English](README_EN.md) | **简体中文**
+
 > 参照口岸物流调度业务完整复刻的**全栈演示项目**：Vue3 管理端 + 数据大屏 + Cesium 数字孪生 + Express API + MySQL 种子数据。
 > 所有业务名称（云岭省、星门港 XSMG 等 8 口岸、卡口编码、地图 GeoJSON）均为**程序化虚构**，不含任何真实口岸、企业或涉密信息，可放心用于个人展示。
 
 ![技术栈](https://img.shields.io/badge/Vue%203.3-antd--vue%203.2-blue) ![backend](https://img.shields.io/badge/Express%204-mysql2-green)
+
+**▶ 演示视频**（B站，10分钟看完全部功能）：<https://www.bilibili.com/video/BV12AUrzwE6o>
 
 ## 界面预览
 
@@ -133,6 +137,11 @@
 | --------------------------------------- | --------------------------------------------- |
 | ![字典管理](docs/screenshots/dict.jpg)  | ![操作日志](docs/screenshots/operate-log.jpg) |
 
+**AI助手**
+| AI助手弹窗 | |
+| ----------------------------------------- | --- |
+| ![渲染器](docs/screenshots/AI.png) | |
+
 ## 功能全景（演示版：约 30 个页面/大屏，按技术亮点裁剪）
 
 - **登录鉴权**：SM2 国密加密 + 图形验证码 + JWT + 模拟统一门户 SSO；登录页演示账号一键填充
@@ -183,21 +192,6 @@ cd backend && copy env.example .env    # 填 DB_PASSWORD / JWT_SECRET 等
 | `PORT` / `DEMO_LIVE`      | backend/.env  | 后端端口（两端一致）/ 数据活性引擎开关                                                                                                                         |
 | `DB_*`                    | backend/.env  | MySQL 连接（免安装版默认 root 空密码）                                                                                                                         |
 | `JWT_SECRET`              | backend/.env  | JWT 签名密钥（生产环境换强随机串）                                                                                                                             |
-
-## 迁移到新电脑
-
-整目录拷贝时：**带上 `tools/mysql/`（含已建库的 `data/`）、两端 `.env`、`sql/03_data.sql`；不带两端 `node_modules/`**（到新机器重装）。新电脑只需安装 Node.js ≥ 18（MySQL 用自带免安装版）。
-
-```bat
-cd frontend && pnpm install      :: 或 npm install
-cd backend  && npm install
-start-all.bat                    :: 一键启动三件套
-:: 浏览器打开 http://localhost:3008（admin / admin123）
-```
-
-- 拷贝了 `tools/mysql/data`：数据库已就绪，跳过建库步骤
-- 未拷贝或改用本机 MySQL：`copy env.example .env` 填好连接信息后，在 backend 执行 `npm run reset`（先停后端）
-- 地图密钥随 `.env` 迁移；丢失时按「0.5 环境配置」重新填写
 
 ### 1. 数据库
 

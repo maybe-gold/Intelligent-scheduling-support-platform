@@ -157,7 +157,7 @@ let trackLines: any[] = []; // 双层轨迹线：深色描边 + 亮色芯线
 let trackChevrons: any[] = []; // 沿轨迹的方向箭头（脉冲流动）
 let replayMarker: any = null;
 let replayState: "normal" | "warning" = "normal";
-let replayRaf = 0;
+let replayTimer = 0;
 let replayStart = 0;
 
 const fmtTime = (ts: number) => {
@@ -309,10 +309,12 @@ function toggleReplay() {
   );
   map.addOverLay(replayMarker);
   replayStart = performance.now();
-  replayRaf = requestAnimationFrame(replayLoop);
+  // 时间驱动（setInterval 33ms + 按真实流逝时间插值）：后台标签页 RAF 被
+  // 浏览器冻结会导致"回放不动"，interval 即使被节流到 1s 也按 elapsed 推进
+  replayTimer = window.setInterval(() => replayTick(performance.now()), 33);
 }
 
-function replayLoop(now: number) {
+function replayTick(now: number) {
   if (!trackReplaying.value || !replayMarker || !map) return;
   const seg = 1400; // 每段 1.4 秒——车辆图标沿轨迹缓慢行进
   const rows = trackRows.value;
@@ -330,12 +332,11 @@ function replayLoop(now: number) {
   replayMarker.setLngLat(
     new T.LngLat(a.lng + (b.lng - a.lng) * f, a.lat + (b.lat - a.lat) * f)
   );
-  replayRaf = requestAnimationFrame(replayLoop);
 }
 
 function stopReplay(clearAll: boolean) {
   trackReplaying.value = false;
-  cancelAnimationFrame(replayRaf);
+  clearInterval(replayTimer);
   if (replayMarker && map) map.removeOverLay(replayMarker);
   replayMarker = null;
   if (clearAll) {
@@ -409,6 +410,8 @@ function initMap() {
   if (!T || !mapRef.value) return;
 
   map = new T.Map(mapRef.value);
+  // DEBUG：暴露地图实例供控制台/自动化诊断（调通后删除）
+  (window as any).__tdtMap = map;
   map.centerAndZoom(new T.LngLat(MAP_CENTER.lng, MAP_CENTER.lat), MAP_ZOOM);
 
   // 卫星混合（影像 + 地名注记）；不可用时回退纯卫星
@@ -521,7 +524,7 @@ function initMap() {
 }
 
 function destroyMap() {
-  cancelAnimationFrame(replayRaf);
+  clearInterval(replayTimer);
   trackReplaying.value = false;
   trackVehicle.value = null;
   trackRows.value = [];
