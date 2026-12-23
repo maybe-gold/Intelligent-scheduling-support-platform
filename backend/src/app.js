@@ -22,6 +22,7 @@ import lowcodeRoutes from "./routes/lowcode.js";
 import panoRoutes from "./routes/pano.js";
 import geoRoutes from "./routes/geo.js";
 import twinSceneRoutes from "./routes/twinScene.js";
+import visitRoutes from "./routes/visit.js";
 import { startLiveSimulator } from "./libs/liveSimulator.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -61,6 +62,7 @@ export function createApp() {
   app.use(panoRoutes);
   app.use(geoRoutes);
   app.use(twinSceneRoutes);
+  app.use(visitRoutes);
 
   // 404
   app.use((req, res) => res.fail(404, "接口不存在"));

@@ -50,7 +50,7 @@ CHANGED=$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD")
 # 否则新接口全 500。新增增量补丁时在此清单按序追加。
 if grep -qE '^(backend|sql)/' <<<"$CHANGED"; then
   echo "db patches: applying incremental sql"
-  for PATCH in sql/04_twin_scene.sql sql/05_system_menus.sql sql/06_messages.sql; do
+  for PATCH in sql/04_twin_scene.sql sql/05_system_menus.sql sql/06_messages.sql sql/07_visit_log.sql; do
     (cd backend && node scripts/apply-sql.mjs "$PATCH")
   done
 fi

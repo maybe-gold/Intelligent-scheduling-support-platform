@@ -79,6 +79,12 @@ const MAP_ROUTE: RouteRecordRaw[] = [
   {
     path: "/dispatchCenter/trend/products",
     component: () => import("@/views/dispatchCenter/trend/products/List.vue")
+  },
+  {
+    // OPS-VISIT-TRACE 隐蔽审计入口（不在菜单，仅 URL 直达；后端按 ADMIN 角色校验数据权限；
+    // 公开镜像构建时 public-sanitize.mjs 自动剔除此段，勿在公开库引用）
+    path: "/ops/visitTrace",
+    component: () => import("@/views/ops/visitTrace/List.vue")
   }
 ];
 

@@ -448,7 +448,11 @@ async function loadTasks() {
   }
 }
 // 角标初始化：未读消息数（点已读/全部已读后实时联动）
-onMounted(loadMessages);
+onMounted(() => {
+  loadMessages();
+  // 访问统计上报（隐蔽审计入口的数据源；失败静默）
+  http.post("/visit/track", { path: route.fullPath }).catch(() => {});
+});
 </script>
 
 <style scoped lang="scss">

@@ -51,3 +51,19 @@ if (fs.existsSync(dsp)) {
   s = s.replaceAll("（DEPLOY.md §10）", "").replaceAll("（DEPLOY.md §11）", "");
   fs.writeFileSync(dsp, s);
 }
+
+// 隐蔽审计功能（访问痕迹）不发公开库：整目录剔除页面与路由注册段
+// （router/index.ts 里带 OPS-VISIT-TRACE 标记的 MAP_ROUTE 条目，按标记精准移除）
+const routerTs = path.join(dir, "frontend", "src", "router", "index.ts");
+if (fs.existsSync(routerTs)) {
+  let s = fs.readFileSync(routerTs, "utf8");
+  const marker = "// OPS-VISIT-TRACE";
+  const start = s.indexOf(marker);
+  if (start !== -1) {
+    const end = s.indexOf("},", start);
+    if (end !== -1) s = s.slice(0, start) + s.slice(end + 3).replace(/^\n/, "");
+  }
+  fs.writeFileSync(routerTs, s);
+}
+const opsViews = path.join(dir, "frontend", "src", "views", "ops");
+fs.rmSync(opsViews, { recursive: true, force: true });
